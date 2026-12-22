@@ -490,6 +490,9 @@
       </div>
       <button class="btn-primary" id="loginBtn" style="width:100%;" onclick="doLogin()">로그인 / 시작하기</button>
       <div class="err-msg" id="loginErr"></div>
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid #e2e8f0; text-align:center;">
+        <button class="btn-sub" style="width:100%;" onclick="openMasterFromLogin()">🛠️ 마스터 / 관리자 바로가기</button>
+      </div>
     </div>
   </div>
 
@@ -1119,11 +1122,14 @@
     }
 
     /* 부모님 & 마스터 관리자 */
+   function openMasterFromLogin() {
+      document.getElementById("adminPinInput").value = "";
+      document.getElementById("adminLockView").style.display = "block";
+      document.getElementById("adminPanelView").style.display = "none";
+      document.getElementById("adminModal").classList.add("open");
+    }
+
     function openAdminModal() {
-      if (!state.name) {
-        document.getElementById("loginModal").classList.add("open");
-        return;
-      }
       document.getElementById("adminPinInput").value = "";
       document.getElementById("adminLockView").style.display = "block";
       document.getElementById("adminPanelView").style.display = "none";
@@ -1140,24 +1146,28 @@
 
       if (entered === MASTER_PIN) {
         isMasterMode = true;
-      } else if (entered === savedPin) {
+      } else if (state.name && entered === savedPin) {
         isMasterMode = false;
       } else {
-        alert("비밀번호가 맞지 않습니다.");
+        alert(state.name ? "비밀번호가 맞지 않습니다." : "마스터 비밀번호(admin1234)를 입력해 주세요.");
         return;
       }
 
-      adminTargetName = state.name;
+      adminTargetName = state.name || "";
       document.getElementById("adminLockView").style.display = "none";
       document.getElementById("adminPanelView").style.display = "block";
       document.getElementById("adminModalTitle").textContent = isMasterMode ? "🛠️ 마스터 관리자 (테스트용)" : `🔒 ${state.name} 부모님 관리`;
       document.getElementById("aTabMaster").style.display = isMasterMode ? "inline-block" : "none";
-      document.getElementById("adminStudentName").textContent = adminTargetName;
-      document.getElementById("adminCurrentPoints").textContent = `${state.points} P`;
+      document.getElementById("adminStudentName").textContent = adminTargetName || "선택 안 됨";
+      document.getElementById("adminCurrentPoints").textContent = state.name ? `${state.points} P` : "-";
 
-      switchAdminTab('point');
+      // 학생 로그인 없이 마스터로 들어온 경우 바로 '전체 학생' 탭 열기
+      if (isMasterMode && !state.name) {
+        switchAdminTab('master');
+      } else {
+        switchAdminTab('point');
+      }
     }
-
 function switchAdminTab(tab) {
       ["point", "progress", "wrong", "buy", "master"].forEach(t => {
         document.getElementById("adminPane-" + t).style.display = (t === tab) ? "block" : "none";
