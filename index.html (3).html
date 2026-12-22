@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>학습 퀘스트</title>
+  <style>
+    :root {
+      --bg: #f4f9ff;
+      --surface: #ffffff;
+      --primary: #3b82f6;
+      --primary-dark: #2563eb;
+      --accent: #facc15;
+      --green: #10b981;
+      --red: #ef4444;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 960px;
+      min-height: 100vh;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 14px;
+    }
+
+    /* 상단 헤더 */
+    .topbar {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.08);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 42px; height: 42px; border-radius: 14px;
+      background: linear-gradient(135deg, #3b82f6, #60a5fa);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 900;
+    }
+    .brand h1 { font-size: 19px; font-weight: 900; color: #1e3a8a; }
+    .brand p { font-size: 12px; color: var(--muted); font-weight: 700; }
+
+    .hud-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      background: #eff6ff; color: #1d4ed8;
+      border: 1.5px solid #bfdbfe;
+      padding: 6px 12px; border-radius: 999px;
+      font-size: 13px; font-weight: 800;
+    }
+    .pill.coin { background: #fef9c3; color: #854d0e; border-color: #fde047; }
+    .icon-btn {
+      background: var(--surface); border: 1.5px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 800;
+      cursor: pointer; color: var(--text);
+    }
+    .icon-btn:hover { background: #f1f5f9; }
+    .icon-btn.admin { border-color: #cbd5e1; color: #475569; }
+
+    /* 학년 선택 (1~6학년) */
+    .grade-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+    }
+    .grade-toggle {
+      display: flex; flex-wrap: wrap; background: #f1f5f9; padding: 4px; border-radius: 14px; gap: 4px;
+    }
+    .grade-btn {
+      border: none; background: transparent; padding: 7px 13px;
+      border-radius: 10px; font-size: 13.5px; font-weight: 800; color: var(--muted);
+      cursor: pointer; transition: 0.15s;
+    }
+    .grade-btn.active {
+      background: var(--primary); color: #fff;
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
+    }
+    .sync-status {
+      font-size: 12px; font-weight: 700; color: var(--green);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .sync-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+    }
+
+    /* 탭 네비게이션 */
+    .nav-tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    }
+    .nav-tab {
+      background: var(--surface); border: 2px solid var(--border);
+      border-radius: 16px; padding: 10px 8px; font-size: 13.5px; font-weight: 800;
+      color: var(--muted); cursor: pointer; text-align: center;
+    }
+    .nav-tab.active {
+      background: #eff6ff; border-color: var(--primary); color: var(--primary-dark);
+    }
+
+    /* 메인 뷰 컨테이너 */
+    .view { display: none; flex-direction: column; gap: 14px; }
+    .view.active { display: flex; }
+
+    /* AI 튜터 배너 */
+    .tutor-card {
+      background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 100%);
+      border: 2px solid #bfdbfe; border-radius: var(--radius);
+      padding: 16px 20px; display: flex; align-items: center; gap: 16px;
+    }
+    .tutor-svg { width: 68px; height: 68px; flex-shrink: 0; }
+    .tutor-speech h2 { font-size: 16px; font-weight: 900; color: #1e3a8a; margin-bottom: 4px; }
+    .tutor-speech p { font-size: 13.5px; color: #334155; font-weight: 600; line-height: 1.4; }
+
+    /* 과목 그리드 */
+    .subject-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
+    }
+    .subject-card {
+      background: var(--surface); border: 2px solid var(--border);
+      border-radius: var(--radius); padding: 18px 14px;
+      text-align: center; cursor: pointer; transition: 0.15s;
+    }
+    .subject-card:hover {
+      transform: translateY(-3px); border-color: var(--primary);
+      box-shadow: 0 8px 20px rgba(59, 130, 246, 0.12);
+    }
+    .subject-card .emoji { font-size: 32px; margin-bottom: 8px; }
+    .subject-card .name { font-size: 16px; font-weight: 900; color: var(--text); }
+    .subject-card .desc { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* 퀴즈 카드 */
+    .quiz-card {
+      background: var(--surface); border: 2px solid var(--border);
+      border-radius: 24px; padding: 22px; position: relative; overflow: hidden;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    .quiz-meta {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px; flex-wrap: wrap; gap: 8px;
+    }
+    .badge {
+      background: #dbeafe; color: #1d4ed8; font-size: 12px; font-weight: 900;
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .badge.ai { background: #fef3c7; color: #92400e; }
+    .badge.review { background: #fee2e2; color: #991b1b; }
+    .progress-text { font-size: 13px; font-weight: 800; color: var(--muted); }
+    .progress-track {
+      width: 100%; height: 8px; background: #e2e8f0; border-radius: 999px;
+      overflow: hidden; margin-bottom: 18px;
+    }
+    .progress-fill {
+      height: 100%; background: var(--primary); width: 0%; transition: width 0.3s ease;
+    }
+    .question-text {
+      font-size: 20px; font-weight: 900; line-height: 1.5; color: #0f172a;
+      margin-bottom: 16px; min-height: 54px;
+    }
+    .tts-btn {
+      background: #eff6ff; border: 1.5px solid #93c5fd; color: #1d4ed8;
+      padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 800;
+      cursor: pointer; margin-bottom: 14px; display: none;
+    }
+    .options-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    }
+    @media (max-width: 600px) { .options-grid { grid-template-columns: 1fr; } }
+    .opt-btn {
+      background: #f8fafc; border: 2px solid #cbd5e1; border-radius: 16px;
+      padding: 14px 16px; text-align: left; font-size: 15.5px; font-weight: 800;
+      color: var(--text); cursor: pointer; transition: 0.12s;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .opt-btn:hover:not(:disabled) { background: #eff6ff; border-color: var(--primary); }
+    .opt-btn:disabled { cursor: default; opacity: 0.92; pointer-events: none; }
+    .opt-btn.correct { background: #d1fae5; border-color: var(--green); color: #065f46; }
+    .opt-btn.wrong { background: #fee2e2; border-color: var(--red); color: #991b1b; }
+    .opt-num {
+      width: 26px; height: 26px; border-radius: 8px; background: #e2e8f0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 900; flex-shrink: 0;
+    }
+
+    /* O/X 스탬프 오버레이 */
+    .stamp {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(0.5);
+      font-size: 120px; font-weight: 900; pointer-events: none;
+      opacity: 0; transition: all 0.2s ease; z-index: 10;
+    }
+    .stamp.show { opacity: 0.85; transform: translate(-50%, -50%) scale(1); }
+    .stamp.o { color: var(--green); }
+    .stamp.x { color: var(--red); }
+
+    /* 해설 & 자동 전환 바 */
+    .feedback-box {
+      margin-top: 16px; padding: 14px 16px; border-radius: 16px;
+      background: #f8fafc; border: 2px solid var(--border); display: none;
+    }
+    .feedback-box.show { display: block; }
+    .feedback-title { font-size: 15px; font-weight: 900; margin-bottom: 4px; }
+    .feedback-exp { font-size: 14px; color: #334155; line-height: 1.45; }
+    .countdown-track {
+      height: 5px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 10px;
+    }
+    .countdown-fill {
+      height: 100%; background: var(--primary); width: 100%;
+    }
+
+    /* 버튼들 */
+    .btn-primary {
+      background: var(--primary); color: #fff; border: none;
+      border-radius: 14px; padding: 12px 18px; font-size: 14.5px; font-weight: 900;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-danger {
+      background: var(--red); color: #fff; border: none;
+      border-radius: 14px; padding: 10px 16px; font-size: 13.5px; font-weight: 900;
+      cursor: pointer;
+    }
+    .btn-sub {
+      background: #f1f5f9; color: var(--text); border: 1.5px solid #cbd5e1;
+      border-radius: 14px; padding: 10px 14px; font-size: 13.5px; font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* 상점 & 기록 카드 */
+    .card-box {
+      background: var(--surface); border: 2px solid var(--border);
+      border-radius: var(--radius); padding: 18px;
+    }
+    .shop-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;
+      margin-top: 12px;
+    }
+    .shop-item {
+      border: 2px solid var(--border); border-radius: 16px; padding: 14px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+      background: #f8fafc;
+    }
+    .log-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-size: 13.5px; gap: 10px;
+    }
+
+    /* 오답 복습 리스트 */
+    .wrong-review-list {
+      margin-top: 12px; text-align: left; display: flex; flex-direction: column; gap: 10px;
+    }
+    .wrong-item {
+      background: #fff5f5; border: 1.5px solid #fecaca; border-radius: 14px; padding: 12px 14px;
+      font-size: 13.5px; line-height: 1.45;
+    }
+
+    /* 로딩 오버레이 */
+    .loading-box {
+      text-align: center; padding: 40px 20px; font-size: 16px; font-weight: 800; color: var(--primary-dark);
+    }
+
+    /* 모달 */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 22px; padding: 22px; width: 100%; max-width: 440px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+    .modal h2 { font-size: 18px; font-weight: 900; margin-bottom: 14px; color: #1e3a8a; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 800; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select {
+      width: 100%; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 12px;
+      font-size: 14px; font-family: inherit;
+    }
+    .admin-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .admin-row button { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 상단 바 -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">Q</div>
+        <div>
+          <h1>학습 퀘스트</h1>
+          <p id="profileSubtitle">프로필을 등록하면 오늘의 학습을 시작할 수 있어요!</p>
+        </div>
+      </div>
+      <div class="hud-right">
+        <span class="pill coin">🪙 <span id="pointDisplay">0</span> P</span>
+        <button class="icon-btn" onclick="openProfileModal()">👤 프로필</button>
+        <button class="icon-btn admin" onclick="openAdminModal()">🔒 관리자</button>
+      </div>
+    </header>
+
+    <!-- 학년 선택 (초1~초6) & 서버 연동 상태 -->
+    <div class="grade-bar">
+      <div class="grade-toggle" id="gradeToggle">
+        <button class="grade-btn" data-grade="1학년" onclick="setGrade('1학년')">1학년</button>
+        <button class="grade-btn" data-grade="2학년" onclick="setGrade('2학년')">2학년</button>
+        <button class="grade-btn" data-grade="3학년" onclick="setGrade('3학년')">3학년</button>
+        <button class="grade-btn active" data-grade="4학년" onclick="setGrade('4학년')">4학년</button>
+        <button class="grade-btn" data-grade="5학년" onclick="setGrade('5학년')">5학년</button>
+        <button class="grade-btn" data-grade="6학년" onclick="setGrade('6학년')">6학년</button>
+      </div>
+      <div class="sync-status">
+        <span class="sync-dot"></span>
+        <span id="syncText">구글 시트 + Gemini AI 연결됨</span>
+      </div>
+    </div>
+
+    <!-- 탭 -->
+    <nav class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab('home', this)">🏠 오늘의 학습</button>
+      <button class="nav-tab" onclick="switchTab('quiz', this)">✏️ 문제 풀기</button>
+      <button class="nav-tab" onclick="switchTab('shop', this)">🎁 포인트 상점</button>
+      <button class="nav-tab" onclick="switchTab('log', this)">📒 학습 기록</button>
+    </nav>
+
+    <!-- 1. 홈 화면 -->
+    <section class="view active" id="view-home">
+      <div class="tutor-card">
+        <div id="tutorAvatar" class="tutor-svg"></div>
+        <div class="tutor-speech">
+          <h2 id="tutorTitle">안녕! 오늘도 힘차게 시작해 볼까?</h2>
+          <p id="tutorMsg">위에서 <b>1학년~6학년</b> 중 원하는 학년을 고르고, 아래 과목을 누르면 Gemini AI가 그 학년에 딱 맞는 새 문제를 만들어 줘!</p>
+        </div>
+      </div>
+
+      <div class="subject-grid">
+        <div class="subject-card" onclick="startSubject('국어')">
+          <div class="emoji">📖</div>
+          <div class="name">국어</div>
+          <div class="desc">독해 · 맞춤법 · 글쓰기</div>
+        </div>
+        <div class="subject-card" onclick="startSubject('수학')">
+          <div class="emoji">🔢</div>
+          <div class="name">수학</div>
+          <div class="desc">계산 · 도형 · 문장제</div>
+        </div>
+        <div class="subject-card" onclick="startSubject('영어')">
+          <div class="emoji">🔤</div>
+          <div class="name">영어</div>
+          <div class="desc">단어 · 회화 · 발음듣기</div>
+        </div>
+        <div class="subject-card" onclick="startSubject('과학')">
+          <div class="emoji">🔬</div>
+          <div class="name">과학</div>
+          <div class="desc">생물 · 물질 · 지구</div>
+        </div>
+        <div class="subject-card" onclick="startSubject('사회')">
+          <div class="emoji">🌍</div>
+          <div class="name">사회</div>
+          <div class="desc">지역 · 지도 · 역사</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 퀴즈 화면 -->
+    <section class="view" id="view-quiz">
+      <div class="quiz-card" id="quizCard">
+        <div class="stamp" id="oxStamp">O</div>
+        <div id="quizLoading" class="loading-box" style="display:none;">
+          🤖 Gemini AI가 <span id="loadingLabel"></span> 새 문제를 만들고 있어요...
+        </div>
+        <div id="quizContent">
+          <div class="quiz-meta">
+            <div>
+              <span class="badge" id="qSubjectBadge">4학년 · 국어</span>
+              <span class="badge ai" id="qSourceBadge">🤖 AI 실시간 문제</span>
+            </div>
+            <div class="progress-text" id="qProgressText">1 / 5</div>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="qProgressFill"></div></div>
+          <div class="question-text" id="questionText">과목을 선택하면 문제가 시작됩니다!</div>
+          <button class="tts-btn" id="ttsBtn" onclick="speakEnglish()">🔊 영어 발음 듣기</button>
+          <div class="options-grid" id="optionsGrid"></div>
+
+          <div class="feedback-box" id="feedbackBox">
+            <div class="feedback-title" id="feedbackTitle"></div>
+            <div class="feedback-exp" id="feedbackExp"></div>
+            <div class="countdown-track"><div class="countdown-fill" id="countdownFill"></div></div>
+          </div>
+
+          <div id="reviewSection" style="display:none; margin-top:16px;"></div>
+
+          <div style="margin-top:16px; display:flex; gap:8px; flex-wrap:wrap;" id="quizFooterBtns">
+            <button class="btn-sub" onclick="startSubject(currentSubject)">🔄 새 AI 문제 5개 받기</button>
+            <button class="btn-sub" onclick="switchTab('home', document.querySelector('.nav-tab'))">🏠 과목 다시 고르기</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 포인트 상점 -->
+    <section class="view" id="view-shop">
+      <div class="card-box">
+        <h2 style="font-size:18px; font-weight:900;">🎁 포인트 보상 상점</h2>
+        <p style="font-size:13px; color:var(--muted); margin-top:4px;">문제를 풀어 모은 포인트로 원하는 보상을 교환해 보세요. (구글 시트 <b>구매내역</b> 탭에 자동 저장됩니다!)</p>
+        <div class="shop-grid" id="shopGrid"></div>
+      </div>
+    </section>
+
+    <!-- 4. 학습 기록 -->
+    <section class="view" id="view-log">
+      <div class="card-box">
+        <h2 style="font-size:18px; font-weight:900; margin-bottom:10px;">📒 최근 학습 기록</h2>
+        <div id="logContainer" style="color:var(--muted); font-size:14px;">아직 푼 문제가 없어요.</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 프로필 온보딩 모달 -->
+  <div class="modal-bg" id="profileModal">
+    <div class="modal">
+      <h2>👤 학생 프로필 설정</h2>
+      <div class="field"><label>이름</label><input id="pfName" placeholder="예: 홍길동" /></div>
+      <div class="field"><label>생일</label><input id="pfBirth" type="date" /></div>
+      <div class="field"><label>성별</label>
+        <select id="pfGender"><option value="남">남자</option><option value="여">여자</option></select>
+      </div>
+      <div class="field"><label>주소</label><input id="pfAddress" placeholder="예: 시흥시 목감동" /></div>
+      <div class="field"><label>전화번호</label><input id="pfPhone" placeholder="예: 010-1234-5678" /></div>
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button class="btn-primary" style="flex:1;" onclick="saveProfile()">저장하고 시작!</button>
+        <button class="btn-sub" onclick="closeProfileModal()">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 관리자 포인트 관리 모달 -->
+  <div class="modal-bg" id="adminModal">
+    <div class="modal">
+      <h2>🔒 관리자 포인트 관리</h2>
+      <div id="adminLockView">
+        <div class="field">
+          <label>관리자 비밀번호 (초기: 1234)</label>
+          <input id="adminPinInput" type="password" placeholder="비밀번호 4자리 입력" onkeydown="if(event.key==='Enter') unlockAdmin()" />
+        </div>
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <button class="btn-primary" style="flex:1;" onclick="unlockAdmin()">확인</button>
+          <button class="btn-sub" onclick="closeAdminModal()">닫기</button>
+        </div>
+      </div>
+
+      <div id="adminPanelView" style="display:none;">
+        <p style="font-size:13.5px; margin-bottom:10px; color:#334155;">현재 보유 포인트: <b id="adminCurrentPoints" style="color:#d97706;">0 P</b></p>
+        <div class="field">
+          <label>지급 / 차감할 포인트</label>
+          <input id="adminPointAmount" type="number" min="1" value="50" />
+        </div>
+        <div class="field">
+          <label>사유 (선택)</label>
+          <input id="adminReason" placeholder="예: 방 청소 보너스, 숙제 완료" />
+        </div>
+        <div class="admin-row">
+          <button class="btn-primary" onclick="adjustPoints(1)">+ 포인트 지급</button>
+          <button class="btn-danger" onclick="adjustPoints(-1)">- 포인트 차감</button>
+        </div>
+        <div class="admin-row" style="margin-top:12px; border-top:1px solid #e2e8f0; padding-top:12px;">
+          <button class="btn-sub" onclick="resetPoints()">포인트 0으로 초기화</button>
+          <button class="btn-sub" onclick="changeAdminPin()">비밀번호 변경</button>
+        </div>
+        <div style="margin-top:12px; text-align:right;">
+          <button class="btn-sub" onclick="closeAdminModal()">닫기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 배포된 Apps Script 웹 앱 URL
+    const API_URL = "https://script.google.com/macros/s/AKfycbxNKmWAU65d41wog7I5IC0PZYRgEaFZO4uZp9x85-WJAeXf1OMLy5nJTFeajTjTRq9GCg/exec";
+
+    // 오프라인/오류 대비 학년별 기본 예비 문제
+    const FALLBACK = {
+      "1학년": {
+        "국어": [
+          { q: "다음 중 '바른 자세'와 알맞은 것은?", options: ["허리를 펴고 앉기", "책상에 엎드리기", "다리를 꼬기", "눕기"], answer: 0, exp: "허리를 곧게 펴고 앉아야 눈과 허리에 좋아요." }
+        ],
+        "수학": [
+          { q: "5 + 4 는 얼마일까요?", options: ["7", "8", "9", "10"], answer: 2, exp: "5에서 4를 더하면 9가 됩니다." }
+        ],
+        "영어": [
+          { q: "'Hello'는 무슨 뜻일까요?", options: ["안녕", "고마워", "미안해", "잘 자"], answer: 0, exp: "Hello는 만났을 때 하는 인사 '안녕'이에요." }
+        ],
+        "과학": [
+          { q: "우리 몸에서 소리를 듣는 곳은 어디일까요?", options: ["눈", "귀", "코", "입"], answer: 1, exp: "소리는 귀로 듣습니다." }
+        ],
+        "사회": [
+          { q: "신호등이 빨간불일 때는 어떻게 해야 할까요?", options: ["뛴다", "멈춘다", "춤춘다", "노래한다"], answer: 1, exp: "빨간불일 때는 위험하니 꼭 멈춰야 해요." }
+        ]
+      },
+      "2학년": {
+        "국어": [
+          { q: "다음 중 받침이 바르게 쓰인 낱말은?", options: ["맛있다", "마딛다", "맛잇다", "마싯다"], answer: 0, exp: "'맛있다'가 올바른 맞춤법이에요." }
+        ],
+        "수학": [
+          { q: "구구단 7 × 6 은 얼마일까요?", options: ["36", "40", "42", "48"], answer: 2, exp: "7 × 6 = 42입니다." }
+        ],
+        "영어": [
+          { q: "'cat'은 어떤 동물일까요?", options: ["강아지", "고양이", "토끼", "곰"], answer: 1, exp: "cat은 고양이예요." }
+        ],
+        "과학": [
+          { q: "봄에 피는 대표적인 꽃이 아닌 것은?", options: ["개나리", "진달래", "벚꽃", "국화"], answer: 3, exp: "국화는 가을에 주로 피는 꽃이에요." }
+        ],
+        "사회": [
+          { q: "우리가 사는 동네에서 편지를 보내는 곳은?", options: ["우체국", "소방서", "병원", "공원"], answer: 0, exp: "편지나 소포는 우체국에서 보내요." }
+        ]
+      },
+      "3학년": {
+        "국어": [
+          { q: "문단에서 글쓴이가 가장 말하고 싶은 핵심 생각은 무엇일까요?", options: ["중심 생각", "뒷받침 문장", "제목 꾸미기", "띄어쓰기"], answer: 0, exp: "문단의 핵심은 '중심 생각', 그것을 설명하는 문장은 '뒷받침 문장'이에요!" },
+          { q: "다음 중 맞춤법이 올바른 문장은?", options: ["내일 꼭 갈께.", "학교에 가도 돼?", "밥을 다 먹엇어.", "물건을 잃어버렷어."], answer: 1, exp: "'되어'로 바꿀 수 있으면 '돼'를 써요. '가도 되어?' → '가도 돼?'" }
+        ],
+        "수학": [
+          { q: "24 ÷ 4 의 몫은 얼마일까요?", options: ["5", "6", "7", "8"], answer: 1, exp: "4 × 6 = 24 이므로 몫은 6이에요." },
+          { q: "사과가 한 상자에 12개씩 3상자 있습니다. 모두 몇 개일까요?", options: ["24개", "30개", "36개", "42개"], answer: 2, exp: "12 × 3 = 36개입니다." }
+        ],
+        "영어": [
+          { q: "'사과'를 영어로 바르게 쓴 것은?", options: ["apple", "banana", "orange", "grape"], answer: 0, exp: "apple은 사과라는 뜻이에요." },
+          { q: "'How are you?'의 뜻으로 알맞은 것은?", options: ["이름이 뭐야?", "어떻게 지내?", "몇 시야?", "어디 가니?"], answer: 1, exp: "안부를 물을 때 'How are you?'라고 말해요." }
+        ],
+        "과학": [
+          { q: "자석의 같은 극(N극과 N극)끼리 가까이 대면 어떻게 될까요?", options: ["서로 밀어낸다", "서로 끌어당긴다", "아무 일도 없다", "녹는다"], answer: 0, exp: "같은 극끼리는 밀어내고, 다른 극끼리는 끌어당겨요." }
+        ],
+        "사회": [
+          { q: "우리 고장의 모습을 위에서 내려다본 것처럼 기호로 나타낸 그림은?", options: ["일기", "지도", "만화", "달력"], answer: 1, exp: "지도는 실제 땅의 모습을 줄여 기호로 나타낸 그림이에요." }
+        ]
+      },
+      "4학년": {
+        "국어": [
+          { q: "원인과 결과의 관계가 자연스러운 문장은?", options: ["비가 와서 우산을 썼다.", "밥을 먹어서 잠이 안 온다.", "숙제를 해서 놀지 못했다.", "아침이 와서 달이 떴다."], answer: 0, exp: "비가 온 것(원인) → 우산을 쓴 것(결과)!" }
+        ],
+        "수학": [
+          { q: "직각은 몇 도일까요?", options: ["45도", "60도", "90도", "180도"], answer: 2, exp: "직각은 90도입니다." },
+          { q: "10000이 10개 모이면 얼마일까요?", options: ["5만", "10만", "100만", "1000만"], answer: 1, exp: "만(10000)이 10개면 십만(100000)이에요." }
+        ],
+        "영어": [
+          { q: "'What time is it?'의 뜻은?", options: ["무슨 요일이야?", "몇 시야?", "어디야?", "누구야?"], answer: 1, exp: "시간을 물어볼 때 쓰는 표현이에요." }
+        ],
+        "과학": [
+          { q: "식물이 자라는 데 꼭 필요한 조건이 아닌 것은?", options: ["물", "햇빛", "공기", "장난감"], answer: 3, exp: "식물은 물, 햇빛, 공기, 알맞은 온도가 필요해요." }
+        ],
+        "사회": [
+          { q: "지도에서 산, 강, 도로 등을 간단하게 약속해 그린 표시를 무엇이라 할까요?", options: ["기호", "방위표", "축척", "제목"], answer: 0, exp: "실제 모습을 간단하게 약속해 나타낸 표시가 '기호'예요." }
+        ]
+      },
+      "5학년": {
+        "국어": [
+          { q: "다른 사람의 의견을 존중하며 자신의 의견을 근거와 함께 말하는 활동은?", options: ["토론", "받아쓰기", "시 낭송", "독서록"], answer: 0, exp: "찬성과 반대로 나누어 근거를 들어 말하는 것은 '토론'이에요." }
+        ],
+        "수학": [
+          { q: "12와 18의 최대공약수는 얼마일까요?", options: ["2", "3", "6", "9"], answer: 2, exp: "12와 18을 모두 나눌 수 있는 가장 큰 수는 6입니다." }
+        ],
+        "영어": [
+          { q: "'What's your favorite subject?'는 무엇을 묻는 말일까요?", options: ["좋아하는 과목", "좋아하는 음식", "사는 곳", "나이"], answer: 0, exp: "subject는 '과목'이라는 뜻이에요." }
+        ],
+        "과학": [
+          { q: "태양계에서 스스로 빛을 내는 천체는?", options: ["지구", "달", "태양", "화성"], answer: 2, exp: "태양은 스스로 빛과 열을 내는 항성입니다." }
+        ],
+        "사회": [
+          { q: "우리나라의 국토 중 동쪽에 위치한 섬으로 아름다운 자연을 간직한 곳은?", options: ["제주도", "독도", "거제도", "강화도"], answer: 1, exp: "독도는 우리나라의 가장 동쪽에 있는 섬이에요." }
+        ]
+      },
+      "6학년": {
+        "국어": [
+          { q: "글쓴이의 주장과 그것을 뒷받침하는 근거가 잘 드러난 글은?", options: ["논설문", "동화", "시", "일기"], answer: 0, exp: "주장과 근거로 독자를 설득하는 글은 '논설문'이에요." }
+        ],
+        "수학": [
+          { q: "비 3 : 4 와 비율이 같은 비는?", options: ["6 : 7", "6 : 8", "9 : 10", "12 : 15"], answer: 1, exp: "3과 4에 똑같이 2를 곱하면 6 : 8이 됩니다." }
+        ],
+        "영어": [
+          { q: "'I went to the park yesterday.'에서 went의 현재형은?", options: ["go", "come", "run", "see"], answer: 0, exp: "went는 go의 과거형이에요." }
+        ],
+        "과학": [
+          { q: "식물이 빛 에너지를 이용해 양분을 만드는 작용은?", options: ["증산 작용", "광합성", "호흡", "발효"], answer: 1, exp: "식물이 빛을 받아 양분을 만드는 과정을 '광합성'이라 합니다." }
+        ],
+        "사회": [
+          { q: "국민이 투표로 대표를 뽑아 나라를 다스리는 정치 제도는?", options: ["민주주의", "왕정", "봉건제", "독재"], answer: 0, exp: "국민이 주인이 되어 대표를 뽑는 제도는 '민주주의'예요." }
+        ]
+      }
+    };
+
+    const SHOP_ITEMS = [
+      { id: "S01", name: "게임/유튜브 30분", cost: 50, icon: "🎮" },
+      { id: "S02", name: "편의점 간식 선택권", cost: 150, icon: "🍫" },
+      { id: "S03", name: "먹고싶은 음식 정하기", cost: 300, icon: "🍕" },
+      { id: "S04", name: "주말에 하고싶은거 정하기", cost: 1000, icon: "🌟" }
+    ];
+
+    const STORE_KEY = "quest_g16_live_v2";
+    let state = JSON.parse(localStorage.getItem(STORE_KEY) || "null") || {
+      points: 0,
+      grade: "4학년",
+      profile: null,
+      logs: [],
+      adminPin: "1234"
+    };
+
+    let currentSubject = "국어";
+    let questions = [];
+    let wrongQuestions = [];
+    let qIdx = 0;
+    let isReviewMode = false;
+    let locked = false;
+    let advanceTimer = null;
+
+    function saveState() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      renderHeader();
+    }
+
+    function playSound(ok) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination);
+        if (ok) {
+          o.type = "triangle";
+          o.frequency.setValueAtTime(523, ctx.currentTime);
+          o.frequency.setValueAtTime(659, ctx.currentTime + 0.08);
+          o.frequency.setValueAtTime(784, ctx.currentTime + 0.16);
+          g.gain.setValueAtTime(0.16, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.35);
+          o.start(); o.stop(ctx.currentTime + 0.36);
+        } else {
+          o.type = "sawtooth";
+          o.frequency.setValueAtTime(220, ctx.currentTime);
+          o.frequency.setValueAtTime(160, ctx.currentTime + 0.12);
+          g.gain.setValueAtTime(0.12, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.28);
+          o.start(); o.stop(ctx.currentTime + 0.29);
+        }
+      } catch (e) {}
+    }
+
+    function renderTutor(mood = "happy") {
+      const mouth = mood === "happy" ? "M26 42 Q34 49 42 42" : mood === "sad" ? "M26 46 Q34 39 42 46" : "M28 44 H40";
+      document.getElementById("tutorAvatar").innerHTML = `
+        <svg viewBox="0 0 68 68" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="34" cy="34" r="32" fill="#3b82f6"/>
+          <circle cx="34" cy="36" r="24" fill="#fff"/>
+          <circle cx="25" cy="31" r="3.5" fill="#1e293b"/>
+          <circle cx="43" cy="31" r="3.5" fill="#1e293b"/>
+          <path d="${mouth}" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <circle cx="19" cy="39" r="3" fill="#fca5a5" opacity="0.7"/>
+          <circle cx="49" cy="39" r="3" fill="#fca5a5" opacity="0.7"/>
+        </svg>`;
+    }
+
+    function renderHeader() {
+      document.getElementById("pointDisplay").textContent = state.points;
+      document.querySelectorAll("#gradeToggle .grade-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.grade === state.grade);
+      });
+      if (state.profile && state.profile.name) {
+        document.getElementById("profileSubtitle").textContent = `${state.profile.name} 학생 (${state.grade} 모드)`;
+        document.getElementById("tutorTitle").textContent = `${state.profile.name}, 오늘도 같이 퀴즈 풀어보자!`;
+      }
+    }
+
+    function setGrade(g) {
+      state.grade = g;
+      saveState();
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById("view-" + name).classList.add("active");
+      document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      if (name === "shop") renderShop();
+      if (name === "log") renderLogs();
+    }
+
+    async function callApi(payload) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    async function startSubject(subject) {
+      currentSubject = subject;
+      isReviewMode = false;
+      wrongQuestions = [];
+      if (advanceTimer) clearTimeout(advanceTimer);
+      switchTab("quiz", document.querySelectorAll(".nav-tab")[1]);
+      document.getElementById("quizLoading").style.display = "block";
+      document.getElementById("quizContent").style.display = "none";
+      document.getElementById("reviewSection").style.display = "none";
+      document.getElementById("loadingLabel").textContent = `${state.grade} ${subject}`;
+      document.getElementById("syncText").textContent = "AI 문제 생성 중...";
+
+      try {
+        const data = await callApi({
+          action: "generate",
+          grade: state.grade,
+          subject: subject,
+          count: 5
+        });
+        if (data && data.ok && Array.isArray(data.questions) && data.questions.length > 0) {
+          questions = data.questions.map(q => ({ ...q, _answered: false }));
+          document.getElementById("qSourceBadge").textContent = "🤖 AI 실시간 문제";
+          document.getElementById("qSourceBadge").className = "badge ai";
+          document.getElementById("syncText").textContent = "구글 시트 + Gemini AI 연결됨";
+        } else {
+          throw new Error("fallback");
+        }
+      } catch (err) {
+        const list = (FALLBACK[state.grade] && FALLBACK[state.grade][subject]) || FALLBACK["4학년"]["국어"];
+        questions = list.map(q => ({ ...q, _answered: false }));
+        document.getElementById("qSourceBadge").textContent = "📦 기본 문제 (오프라인)";
+        document.getElementById("qSourceBadge").className = "badge";
+        document.getElementById("syncText").textContent = "기본 모드로 전환됨";
+      }
+
+      qIdx = 0;
+      document.getElementById("quizLoading").style.display = "none";
+      document.getElementById("quizContent").style.display = "block";
+      renderQuestion();
+    }
+
+    function startWrongReview() {
+      if (!wrongQuestions.length) return;
+      questions = wrongQuestions.map(q => ({ ...q, _answered: false }));
+      wrongQuestions = [];
+      isReviewMode = true;
+      qIdx = 0;
+      document.getElementById("reviewSection").style.display = "none";
+      document.getElementById("qSourceBadge").textContent = "🔁 틀린 문제 복습";
+      document.getElementById("qSourceBadge").className = "badge review";
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      locked = false;
+      const q = questions[qIdx];
+      document.getElementById("qSubjectBadge").textContent = `${state.grade} · ${currentSubject}`;
+      document.getElementById("qProgressText").textContent = `${qIdx + 1} / ${questions.length}`;
+      document.getElementById("qProgressFill").style.width = `${((qIdx + 1) / questions.length) * 100}%`;
+      document.getElementById("questionText").textContent = q.q;
+      document.getElementById("ttsBtn").style.display = currentSubject === "영어" ? "inline-block" : "none";
+      document.getElementById("feedbackBox").classList.remove("show");
+      document.getElementById("oxStamp").className = "stamp";
+      document.getElementById("reviewSection").style.display = "none";
+
+      document.getElementById("optionsGrid").innerHTML = q.options.map((opt, i) => `
+        <button class="opt-btn" onclick="selectOption(${i}, this)">
+          <span class="opt-num">${i + 1}</span>
+          <span>${opt}</span>
+        </button>
+      `).join("");
+    }
+
+    function selectOption(idx, btn) {
+      const q = questions[qIdx];
+      // 중복 클릭 및 재채점 완벽 차단!
+      if (locked || !q || q._answered) return;
+      locked = true;
+      q._answered = true;
+
+      const isCorrect = idx === q.answer;
+      const buttons = document.querySelectorAll(".opt-btn");
+      buttons.forEach((b, i) => {
+        b.disabled = true;
+        if (i === q.answer) b.classList.add("correct");
+        else if (i === idx && !isCorrect) b.classList.add("wrong");
+      });
+
+      const stamp = document.getElementById("oxStamp");
+      stamp.textContent = isCorrect ? "O" : "X";
+      stamp.className = "stamp show " + (isCorrect ? "o" : "x");
+      playSound(isCorrect);
+      renderTutor(isCorrect ? "happy" : "sad");
+
+      // 틀린 문제는 오답 복습 목록에 저장
+      if (!isCorrect) {
+        wrongQuestions.push({
+          q: q.q,
+          options: q.options,
+          answer: q.answer,
+          exp: q.exp,
+          myWrongAnswer: q.options[idx]
+        });
+      }
+
+      // 복습 모드에서는 중복 포인트 방지(정답 시 +10P는 본 학습에서만 지급)
+      const gained = (isCorrect && !isReviewMode) ? 10 : 0;
+      state.points += gained;
+      state.logs.unshift({
+        date: new Date().toLocaleString("ko-KR"),
+        grade: state.grade,
+        subject: currentSubject + (isReviewMode ? "(복습)" : ""),
+        q: q.q,
+        myAnswer: q.options[idx],
+        correctAnswer: q.options[q.answer],
+        isCorrect,
+        points: gained
+      });
+      if (state.logs.length > 50) state.logs.pop();
+      saveState();
+
+      // 구글 시트 실시간 기록 전송
+      callApi({
+        action: "saveLog",
+        grade: state.grade,
+        subject: currentSubject + (isReviewMode ? "(복습)" : ""),
+        question: q.q,
+        myAnswer: q.options[idx],
+        correctAnswer: q.options[q.answer],
+        isCorrect,
+        points: gained
+      }).catch(() => {});
+
+      const fb = document.getElementById("feedbackBox");
+      if (isCorrect) {
+        document.getElementById("feedbackTitle").textContent = isReviewMode
+          ? "복습 성공! 완벽하게 이해했어요! 🎉"
+          : "정답이에요! (+10 P 🎉)";
+      } else {
+        document.getElementById("feedbackTitle").textContent = "아쉬워요! 마지막에 다시 복습해요 💪";
+      }
+      document.getElementById("feedbackExp").textContent = q.exp || "";
+      fb.classList.add("show");
+
+      const bar = document.getElementById("countdownFill");
+      bar.style.transition = "none";
+      bar.style.width = "100%";
+      requestAnimationFrame(() => {
+        bar.style.transition = "width 1.6s linear";
+        bar.style.width = "0%";
+      });
+
+      advanceTimer = setTimeout(() => {
+        if (qIdx + 1 < questions.length) {
+          qIdx++;
+          renderQuestion();
+        } else {
+          showCompletionScreen();
+        }
+      }, 1600);
+    }
+
+    function showCompletionScreen() {
+      document.getElementById("oxStamp").className = "stamp";
+      document.getElementById("feedbackBox").classList.remove("show");
+      document.getElementById("ttsBtn").style.display = "none";
+
+      if (wrongQuestions.length > 0) {
+        document.getElementById("questionText").textContent = `🎉 문제 완료! 틀린 ${wrongQuestions.length}문제를 복습해 볼까요?`;
+        document.getElementById("optionsGrid").innerHTML = `
+          <button class="btn-primary" onclick="startWrongReview()">🔁 틀린 문제 ${wrongQuestions.length}개 다시 풀기</button>
+          <button class="btn-sub" onclick="startSubject('${currentSubject}')">🔄 새 AI 문제 5개 더 풀기</button>
+        `;
+        const reviewEl = document.getElementById("reviewSection");
+        reviewEl.style.display = "block";
+        reviewEl.innerHTML = `
+          <div style="font-size:14px; font-weight:900; color:#991b1b; margin-bottom:6px;">📌 틀린 문제 해설 미리보기</div>
+          <div class="wrong-review-list">
+            ${wrongQuestions.map((wq, i) => `
+              <div class="wrong-item">
+                <b>${i + 1}. ${wq.q}</b><br/>
+                <span style="color:#dc2626;">내 답: ${wq.myWrongAnswer}</span> · <span style="color:#059669; font-weight:800;">정답: ${wq.options[wq.answer]}</span><br/>
+                <span style="color:#334155;">${wq.exp || ""}</span>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      } else {
+        document.getElementById("questionText").textContent = `🏆 ${state.grade} ${currentSubject} 모두 정답! 완벽해요!`;
+        document.getElementById("optionsGrid").innerHTML = `
+          <button class="btn-primary" onclick="startSubject('${currentSubject}')">🔄 새 AI 문제 5개 더 풀기</button>
+          <button class="btn-sub" onclick="switchTab('home', document.querySelector('.nav-tab'))">🏠 다른 과목 고르기</button>
+        `;
+        document.getElementById("reviewSection").style.display = "none";
+      }
+    }
+
+    function speakEnglish() {
+      if (!("speechSynthesis" in window)) return;
+      const u = new SpeechSynthesisUtterance(document.getElementById("questionText").textContent);
+      u.lang = "en-US";
+      speechSynthesis.speak(u);
+    }
+
+    function renderShop() {
+      document.getElementById("shopGrid").innerHTML = SHOP_ITEMS.map(item => `
+        <div class="shop-item">
+          <div>
+            <div style="font-size:28px; margin-bottom:6px;">${item.icon}</div>
+            <div style="font-weight:900; font-size:15px;">${item.name}</div>
+            <div style="color:#d97706; font-weight:800; font-size:13px; margin-top:2px;">${item.cost} P</div>
+          </div>
+          <button class="btn-primary" ${state.points < item.cost ? "disabled style='background:#cbd5e1;cursor:not-allowed;'" : ""} onclick="buyReward('${item.id}')">
+            교환하기
+          </button>
+        </div>
+      `).join("");
+    }
+
+    function buyReward(id) {
+      const item = SHOP_ITEMS.find(i => i.id === id);
+      if (!item || state.points < item.cost) return;
+      if (!confirm(`'${item.name}'을(를) ${item.cost} P로 교환할까요?`)) return;
+      state.points -= item.cost;
+      saveState();
+      renderShop();
+      playSound(true);
+      callApi({ action: "buyReward", rewardName: item.name, cost: item.cost }).catch(() => {});
+      alert("교환 완료! 구글 시트 '구매내역' 탭에 기록되었어요.");
+    }
+
+    function renderLogs() {
+      const el = document.getElementById("logContainer");
+      if (!state.logs.length) {
+        el.innerHTML = "아직 푼 문제가 없어요.";
+        return;
+      }
+      el.innerHTML = state.logs.map(l => `
+        <div class="log-row">
+          <div>
+            <b>[${l.grade} · ${l.subject}]</b> ${l.q}<br/>
+            <span style="font-size:12px; color:var(--muted);">내 답: ${l.myAnswer} · 정답: ${l.correctAnswer} · ${l.date}</span>
+          </div>
+          <div style="font-weight:900; color:${l.isCorrect ? "var(--green)" : "var(--red)"}; white-space:nowrap;">
+            ${l.isCorrect ? (l.points > 0 ? `O (+${l.points}P)` : "O (복습)") : "X"}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openProfileModal() {
+      const p = state.profile || {};
+      document.getElementById("pfName").value = p.name || "";
+      document.getElementById("pfBirth").value = p.birth || "";
+      document.getElementById("pfGender").value = p.gender || "남";
+      document.getElementById("pfAddress").value = p.address || "";
+      document.getElementById("pfPhone").value = p.phone || "";
+      document.getElementById("profileModal").classList.add("open");
+    }
+    function closeProfileModal() {
+      document.getElementById("profileModal").classList.remove("open");
+    }
+    function saveProfile() {
+      const p = {
+        name: document.getElementById("pfName").value.trim(),
+        birth: document.getElementById("pfBirth").value,
+        gender: document.getElementById("pfGender").value,
+        address: document.getElementById("pfAddress").value.trim(),
+        phone: document.getElementById("pfPhone").value.trim()
+      };
+      if (!p.name) { alert("이름을 입력해 주세요!"); return; }
+      state.profile = p;
+      saveState();
+      closeProfileModal();
+      callApi({ action: "saveProfile", ...p, points: state.points }).catch(() => {});
+    }
+
+    /* 관리자 포인트 관리 */
+    function openAdminModal() {
+      document.getElementById("adminPinInput").value = "";
+      document.getElementById("adminLockView").style.display = "block";
+      document.getElementById("adminPanelView").style.display = "none";
+      document.getElementById("adminModal").classList.add("open");
+    }
+    function closeAdminModal() {
+      document.getElementById("adminModal").classList.remove("open");
+    }
+    function unlockAdmin() {
+      const entered = document.getElementById("adminPinInput").value.trim();
+      const savedPin = state.adminPin || "1234";
+      if (entered !== savedPin) {
+        alert("비밀번호가 맞지 않습니다.");
+        return;
+      }
+      document.getElementById("adminLockView").style.display = "none";
+      document.getElementById("adminPanelView").style.display = "block";
+      document.getElementById("adminCurrentPoints").textContent = `${state.points} P`;
+    }
+    function adjustPoints(sign) {
+      const amt = parseInt(document.getElementById("adminPointAmount").value, 10);
+      if (isNaN(amt) || amt <= 0) {
+        alert("1 이상의 숫자를 입력해 주세요.");
+        return;
+      }
+      const delta = amt * sign;
+      state.points = Math.max(0, state.points + delta);
+      const reason = document.getElementById("adminReason").value.trim() || (sign > 0 ? "관리자 지급" : "관리자 차감");
+      state.logs.unshift({
+        date: new Date().toLocaleString("ko-KR"),
+        grade: "관리자",
+        subject: "포인트조정",
+        q: reason,
+        myAnswer: delta > 0 ? `+${delta}P` : `${delta}P`,
+        correctAnswer: `잔액 ${state.points}P`,
+        isCorrect: delta >= 0,
+        points: delta
+      });
+      if (state.logs.length > 50) state.logs.pop();
+      saveState();
+      document.getElementById("adminCurrentPoints").textContent = `${state.points} P`;
+      document.getElementById("adminReason").value = "";
+      if (state.profile) {
+        callApi({ action: "saveProfile", ...state.profile, points: state.points }).catch(() => {});
+      }
+      alert(`${delta > 0 ? "+" : ""}${delta} P 반영되었습니다.`);
+    }
+    function resetPoints() {
+      if (!confirm("정말 포인트를 0 P로 초기화할까요?")) return;
+      state.points = 0;
+      saveState();
+      document.getElementById("adminCurrentPoints").textContent = "0 P";
+      if (state.profile) {
+        callApi({ action: "saveProfile", ...state.profile, points: 0 }).catch(() => {});
+      }
+    }
+    function changeAdminPin() {
+      const newPin = prompt("새 관리자 비밀번호를 입력해 주세요:");
+      if (!newPin || !newPin.trim()) return;
+      state.adminPin = newPin.trim();
+      saveState();
+      alert("관리자 비밀번호가 변경되었습니다.");
+    }
+
+    renderTutor("happy");
+    renderHeader();
+    if (!state.profile) openProfileModal();
+  </script>
+</body>
+</html>
