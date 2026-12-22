@@ -404,6 +404,11 @@
           <div class="name">사회</div>
           <div class="desc">지역 · 지도 · 통계 20문제</div>
         </div>
+        <div class="subject-card" onclick="startSubject('연산 집중')">
+          <div class="emoji">🧮</div>
+          <div class="name">연산 집중</div>
+          <div class="desc">구몬식 세로셈 · 계산 20문제</div>
+        </div>
       </div>
     </section>
 
@@ -747,7 +752,30 @@
         return;
       }
       let html = "";
-
+if (visual.type === "dialogue" && Array.isArray(visual.lines)) {
+        const speakers = Array.isArray(visual.speakers) ? visual.speakers : ["친구 A", "친구 B"];
+        const avatars = ["👦", "👧"];
+        html = `<div class="chat-box">` + visual.lines.map(line => {
+          const isRight = line.who === 1;
+          const name = speakers[line.who] || (isRight ? "친구 B" : "친구 A");
+          return `
+            <div class="chat-row ${isRight ? "right" : ""}">
+              <div class="chat-avatar">${avatars[line.who % 2]}</div>
+              <div>
+                <div class="chat-name">${name}</div>
+                <div class="chat-bubble">${line.text}</div>
+              </div>
+            </div>`;
+        }).join("") + `</div>`;
+      } else if (visual.type === "calc") {
+        html = `
+          <div class="calc-card">
+            <div class="calc-row"><span>${visual.top}</span></div>
+            <div class="calc-row"><span class="calc-op">${visual.op}</span><span>${visual.bottom}</span></div>
+            <div class="calc-line"></div>
+            <div class="calc-row calc-ans">?</div>
+          </div>`;
+      } else
       if (visual.type === "bar" && Array.isArray(visual.labels) && Array.isArray(visual.values)) {
         const maxVal = Math.max(...visual.values, 1);
         const w = 320, h = 170, pad = 34;
