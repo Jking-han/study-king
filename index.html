@@ -494,13 +494,16 @@
   </div>
 
   <!-- 관리자 포인트 관리 모달 -->
+  <!-- 부모님 & 마스터 관리자 모달 -->
   <div class="modal-bg" id="adminModal">
-    <div class="modal">
-      <h2>🔒 관리자 포인트 관리</h2>
+    <div class="modal" style="max-width:520px; max-height:88vh; overflow-y:auto;">
+      <h2 id="adminModalTitle">🔒 부모님 / 관리자 화면</h2>
+
+      <!-- 비밀번호 잠금 화면 -->
       <div id="adminLockView">
         <div class="field">
-          <label>관리자 비밀번호 (초기: 1234)</label>
-          <input id="adminPinInput" type="password" placeholder="비밀번호 4자리 입력" onkeydown="if(event.key==='Enter') unlockAdmin()" />
+          <label>비밀번호 입력 (부모님 초기: 1234 / 마스터 테스트: admin1234)</label>
+          <input id="adminPinInput" type="password" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') unlockAdmin()" />
         </div>
         <div style="display:flex; gap:8px; margin-top:12px;">
           <button class="btn-primary" style="flex:1;" onclick="unlockAdmin()">확인</button>
@@ -508,32 +511,54 @@
         </div>
       </div>
 
+      <!-- 로그인 후 패널 -->
       <div id="adminPanelView" style="display:none;">
-        <p style="font-size:13.5px; margin-bottom:10px; color:#334155;">학생: <b id="adminStudentName">-</b> · 현재 포인트: <b id="adminCurrentPoints" style="color:#d97706;">0 P</b></p>
-        <div class="field">
-          <label>지급 / 차감할 포인트</label>
-          <input id="adminPointAmount" type="number" min="1" value="50" />
+        <div style="display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap;">
+          <button class="btn-sub" id="aTabPoint" onclick="switchAdminTab('point')">💰 포인트 관리</button>
+          <button class="btn-sub" id="aTabProgress" onclick="switchAdminTab('progress')">📊 학습 진도</button>
+          <button class="btn-sub" id="aTabWrong" onclick="switchAdminTab('wrong')">❌ 틀린 문제</button>
+          <button class="btn-sub" id="aTabMaster" style="display:none; background:#fef3c7; border-color:#f59e0b;" onclick="switchAdminTab('master')">🛠️ 전체 학생</button>
         </div>
-        <div class="field">
-          <label>사유 (선택)</label>
-          <input id="adminReason" placeholder="예: 방 청소 보너스, 숙제 완료" />
+
+        <div id="adminPane-point">
+          <p style="font-size:13.5px; margin-bottom:10px; color:#334155;">대상 학생: <b id="adminStudentName">-</b> · 현재 포인트: <b id="adminCurrentPoints" style="color:#d97706;">0 P</b></p>
+          <div class="field">
+            <label>지급 / 차감할 포인트</label>
+            <input id="adminPointAmount" type="number" min="1" value="50" />
+          </div>
+          <div class="field">
+            <label>사유 (선택)</label>
+            <input id="adminReason" placeholder="예: 방 청소 보너스, 숙제 완료" />
+          </div>
+          <div class="admin-row">
+            <button class="btn-primary" onclick="adjustPoints(1)">+ 포인트 지급</button>
+            <button class="btn-danger" onclick="adjustPoints(-1)">- 포인트 차감</button>
+          </div>
+          <div class="admin-row" style="margin-top:12px; border-top:1px solid #e2e8f0; padding-top:12px;">
+            <button class="btn-sub" onclick="resetPoints()">포인트 0으로 초기화</button>
+            <button class="btn-sub" onclick="changeAdminPin()">부모님 비번 변경</button>
+          </div>
         </div>
-        <div class="admin-row">
-          <button class="btn-primary" onclick="adjustPoints(1)">+ 포인트 지급</button>
-          <button class="btn-danger" onclick="adjustPoints(-1)">- 포인트 차감</button>
+
+        <div id="adminPane-progress" style="display:none;">
+          <div id="parentProgressBox" style="font-size:13.5px; color:#334155;">불러오는 중...</div>
         </div>
-        <div class="admin-row" style="margin-top:12px; border-top:1px solid #e2e8f0; padding-top:12px;">
-          <button class="btn-sub" onclick="resetPoints()">포인트 0으로 초기화</button>
-          <button class="btn-sub" onclick="changeAdminPin()">관리자 비번 변경</button>
+
+        <div id="adminPane-wrong" style="display:none;">
+          <div id="parentWrongBox" style="font-size:13px; color:#334155; display:flex; flex-direction:column; gap:8px;">불러오는 중...</div>
         </div>
-        <div style="margin-top:12px; text-align:right;">
+
+        <div id="adminPane-master" style="display:none;">
+          <p style="font-size:12.5px; color:#64748b; margin-bottom:8px;">학생을 누르면 해당 학생의 포인트·진도·틀린 문제를 바로 확인하거나 테스트할 수 있어요.</p>
+          <div id="masterUserList" style="display:flex; flex-direction:column; gap:8px;">불러오는 중...</div>
+        </div>
+
+        <div style="margin-top:14px; text-align:right;">
           <button class="btn-sub" onclick="closeAdminModal()">닫기</button>
         </div>
       </div>
     </div>
   </div>
-
-  <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbxNKmWAU65d41wog7I5IC0PZYRgEaFZO4uZp9x85-WJAeXf1OMLy5nJTFeajTjTRq9GCg/exec";
     const QUESTION_COUNT = 20;
 
