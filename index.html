@@ -516,6 +516,7 @@
           <button class="btn-sub" id="aTabPoint" onclick="switchAdminTab('point')">💰 포인트 관리</button>
           <button class="btn-sub" id="aTabProgress" onclick="switchAdminTab('progress')">📊 학습 진도</button>
           <button class="btn-sub" id="aTabWrong" onclick="switchAdminTab('wrong')">❌ 틀린 문제</button>
+          <button class="btn-sub" id="aTabBuy" onclick="switchAdminTab('buy')">🎁 보상 승인</button>
           <button class="btn-sub" id="aTabMaster" style="display:none; background:#fef3c7; border-color:#f59e0b;" onclick="switchAdminTab('master')">🛠️ 전체 학생</button>
         </div>
 
@@ -546,7 +547,9 @@
         <div id="adminPane-wrong" style="display:none;">
           <div id="parentWrongBox" style="font-size:13px; color:#334155; display:flex; flex-direction:column; gap:8px;">불러오는 중...</div>
         </div>
-
+<div id="adminPane-buy" style="display:none;">
+  <div id="parentBuyBox" style="font-size:13px; color:#334155; display:flex; flex-direction:column; gap:8px;">불러오는 중...</div>
+</div>
         <div id="adminPane-master" style="display:none;">
           <p style="font-size:12.5px; color:#64748b; margin-bottom:8px;">학생을 누르면 해당 학생의 포인트·진도·틀린 문제를 바로 확인하거나 테스트할 수 있어요.</p>
           <div id="masterUserList" style="display:flex; flex-direction:column; gap:8px;">불러오는 중...</div>
@@ -1155,12 +1158,55 @@
       switchAdminTab('point');
     }
 
-    function switchAdminTab(tab) {
-      ["point", "progress", "wrong", "master"].forEach(t => {
+function switchAdminTab(tab) {
+      ["point", "progress", "wrong", "buy", "master"].forEach(t => {
         document.getElementById("adminPane-" + t).style.display = (t === tab) ? "block" : "none";
       });
       if (tab === "progress" || tab === "wrong") loadParentReport(adminTargetName);
+      if (tab === "buy") loadPurchases(adminTargetName);
       if (tab === "master") loadMasterUsers();
+    }
+
+    async function loadPurchases(targetName) {
+      const box = document.getElementById("parentBuyBox");
+      box.innerHTML = "구매내역 불러오는 중...";
+      try {
+        const res = await callApi({ action: "getPurchases", targetName });
+        if (!res || !res.ok) throw new Error();
+        const list = res.list || [];
+        if (!list.length) {
+          box.innerHTML = "교환 신청 내역이 없어요.";
+          return;
+        }
+        box.innerHTML = list.map(b => {
+          const isDone = b.status === "지급완료";
+          return `<div style="display:flex; justify-content:space-between; align-items:center; padding:10px; background:${isDone ? "#f8fafc" : "#fefce8"}; border:1px solid ${isDone ? "#e2e8f0" : "#fde047"}; border-radius:12px;">
+            <div>
+              <b>${b.item}</b> <span style="color:#d97706; font-weight:800;">(${b.cost}P)</span><br/>
+              <span style="font-size:11.5px; color:#64748b;">${b.date} · 상태: <b>${b.status}</b></span>
+            </div>
+            ${isDone
+              ? `<span style="font-size:12px; font-weight:800; color:#10b981;">✅ 완료</span>`
+              : `<button class="btn-primary" style="padding:7px 12px; font-size:12.5px;" onclick="completePurchase(${b.rowIdx})">지급 완료</button>`}
+          </div>`;
+        }).join("");
+      } catch (e) {
+        box.innerHTML = "조회 실패. Code.gs 새 버전 배포를 확인해 주세요.";
+      }
+    }
+
+    async function completePurchase(rowIdx) {
+      if (!confirm("이 보상을 '지급완료' 처리할까요?")) return;
+      try {
+        const res = await callApi({ action: "completePurchase", rowIdx });
+        if (res && res.ok) {
+          loadPurchases(adminTargetName);
+        } else {
+          alert("처리 실패했습니다.");
+        }
+      } catch (e) {
+        alert("서버 연결 실패");
+      }
     }
 
     async function loadParentReport(targetName) {
