@@ -504,7 +504,7 @@
       <!-- 비밀번호 잠금 화면 -->
       <div id="adminLockView">
         <div class="field">
-          <label>비밀번호 입력 (부모님 초기: 1234 / 마스터 테스트: admin1234)</label>
+          <label>비밀번호 입력 (부모님 초기: 1234)</label>
           <input id="adminPinInput" type="password" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') unlockAdmin()" />
         </div>
         <div style="display:flex; gap:8px; margin-top:12px;">
@@ -568,7 +568,7 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbxNKmWAU65d41wog7I5IC0PZYRgEaFZO4uZp9x85-WJAeXf1OMLy5nJTFeajTjTRq9GCg/exec";
     const QUESTION_COUNT = 20;
-    const MASTER_PIN = "admin1234"; // Code.gs와 동일하게 맞추세요
+    const MASTER_PIN = "12345679"; // Code.gs와 동일하게 맞추세요
 
     // 오프라인 대비 기본 예비 문제 (그림·그래프·도형·분수·시계 예시 포함)
     const FALLBACK = {
@@ -1149,7 +1149,7 @@
       } else if (state.name && entered === savedPin) {
         isMasterMode = false;
       } else {
-        alert(state.name ? "비밀번호가 맞지 않습니다." : "마스터 비밀번호(admin1234)를 입력해 주세요.");
+        alert(state.name ? "비밀번호가 맞지 않습니다." : "마스터 비밀번호가 맞지 않습니다.");
         return;
       }
 
