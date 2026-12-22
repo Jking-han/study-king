@@ -553,8 +553,21 @@
 <div id="adminPane-buy" style="display:none;">
   <div id="parentBuyBox" style="font-size:13px; color:#334155; display:flex; flex-direction:column; gap:8px;">불러오는 중...</div>
 </div>
-        <div id="adminPane-master" style="display:none;">
-          <p style="font-size:12.5px; color:#64748b; margin-bottom:8px;">학생을 누르면 해당 학생의 포인트·진도·틀린 문제를 바로 확인하거나 테스트할 수 있어요.</p>
+     <div id="adminPane-master" style="display:none;">
+          <p style="font-size:12.5px; color:#64748b; margin-bottom:8px;">학생을 추가·삭제하거나, 각 학생의 <b>진도·틀린 문제·보상 승인</b>을 바로 확인할 수 있어요.</p>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; padding:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px;">
+            <input id="newStudentName" placeholder="학생 이름" style="flex:1; min-width:85px; padding:8px 10px; border:1px solid #cbd5e1; border-radius:10px; font-size:13px;" />
+            <input id="newStudentPin" type="text" maxlength="4" inputmode="numeric" placeholder="비번 4자리" style="width:90px; padding:8px 10px; border:1px solid #cbd5e1; border-radius:10px; font-size:13px;" />
+            <select id="newStudentGrade" style="padding:8px; border:1px solid #cbd5e1; border-radius:10px; font-size:13px;">
+              <option value="1학년">1학년</option>
+              <option value="2학년">2학년</option>
+              <option value="3학년">3학년</option>
+              <option value="4학년" selected>4학년</option>
+              <option value="5학년">5학년</option>
+              <option value="6학년">6학년</option>
+            </select>
+            <button class="btn-primary" style="padding:8px 12px; font-size:13px;" onclick="addStudentByMaster()">+ 추가</button>
+          </div>
           <div id="masterUserList" style="display:flex; flex-direction:column; gap:8px;">불러오는 중...</div>
         </div>
 
@@ -1264,13 +1277,21 @@ function switchAdminTab(tab) {
       try {
         const res = await callApi({ action: "getAllUsers", masterPin: MASTER_PIN });
         if (!res || !res.ok) { box.innerHTML = "조회 권한이 없습니다."; return; }
+        if (!res.users.length) {
+          box.innerHTML = "등록된 학생이 없어요. 위에서 추가해 주세요.";
+          return;
+        }
         box.innerHTML = res.users.map(u => `
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px;">
             <div>
               <b>${u.name}</b> <span style="font-size:12px; color:#64748b;">(${u.grade} · 비번:${u.adminPin})</span><br/>
               <span style="font-size:12.5px; color:#d97706; font-weight:800;">${u.points} P</span>
             </div>
-            <button class="btn-sub" onclick="selectMasterTarget('${u.name}', ${u.points})">진도/오답 보기</button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn-sub" style="padding:6px 10px; font-size:12.5px;" onclick="selectMasterTarget('${u.name}', ${u.points}, 'progress')">진도</button>
+              <button class="btn-sub" style="padding:6px 10px; font-size:12.5px; background:#fff5f5; border-color:#fecaca; color:#dc2626;" onclick="selectMasterTarget('${u.name}', ${u.points}, 'wrong')">틀린 문제</button>
+              <button class="btn-danger" style="padding:6px 10px; font-size:12.5px;" onclick="deleteStudentByMaster('${u.name}')">삭제</button>
+            </div>
           </div>
         `).join("");
       } catch (e) {
@@ -1278,11 +1299,52 @@ function switchAdminTab(tab) {
       }
     }
 
-    function selectMasterTarget(name, points) {
+    function selectMasterTarget(name, points, tab = 'progress') {
       adminTargetName = name;
       document.getElementById("adminStudentName").textContent = name;
       document.getElementById("adminCurrentPoints").textContent = `${points} P`;
-      switchAdminTab('progress');
+      switchAdminTab(tab);
+    }
+
+    async function addStudentByMaster() {
+      const name = document.getElementById("newStudentName").value.trim();
+      const pin = document.getElementById("newStudentPin").value.trim();
+      const grade = document.getElementById("newStudentGrade").value;
+      if (!name || !/^\d{4}$/.test(pin)) {
+        alert("이름과 숫자 4자리 비밀번호를 정확히 입력해 주세요.");
+        return;
+      }
+      try {
+        const res = await callApi({ action: "addUser", masterPin: MASTER_PIN, name, pin, grade });
+        if (res && res.ok) {
+          document.getElementById("newStudentName").value = "";
+          document.getElementById("newStudentPin").value = "";
+          loadMasterUsers();
+        } else {
+          alert((res && res.error) ? res.error : "추가 실패");
+        }
+      } catch (e) {
+        alert("서버 연결 실패");
+      }
+    }
+
+    async function deleteStudentByMaster(targetName) {
+      if (!confirm(`'${targetName}' 학생을 목록과 구글 시트에서 정말 삭제할까요?`)) return;
+      try {
+        const res = await callApi({ action: "deleteUser", masterPin: MASTER_PIN, targetName });
+        if (res && res.ok) {
+          if (adminTargetName === targetName) {
+            adminTargetName = "";
+            document.getElementById("adminStudentName").textContent = "선택 안 됨";
+            document.getElementById("adminCurrentPoints").textContent = "-";
+          }
+          loadMasterUsers();
+        } else {
+          alert((res && res.error) ? res.error : "삭제 실패");
+        }
+      } catch (e) {
+        alert("서버 연결 실패");
+      }
     }
 
     function adjustPoints(sign) {
