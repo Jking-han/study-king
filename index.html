@@ -615,8 +615,12 @@
       const errEl = document.getElementById("loginErr");
       const btn = document.getElementById("loginBtn");
 
-      if (!name || !pin) {
-        errEl.textContent = "이름과 비밀번호를 모두 입력해 주세요.";
+     if (!name || !pin) {
+        errEl.textContent = "이름과 전화번호 뒷자리 4자리를 모두 입력해 주세요.";
+        return;
+      }
+      if (!/^\d{4}$/.test(pin)) {
+        errEl.textContent = "전화번호 뒷자리는 숫자 4자리로만 입력해 주세요.";
         return;
       }
 
