@@ -199,7 +199,41 @@
       font-weight: 800;
       color: #334155;
     }
+/* 요즘식 대화 말풍선 카드 */
+    .chat-box { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+    .chat-row { display: flex; align-items: flex-end; gap: 8px; }
+    .chat-row.right { flex-direction: row-reverse; }
+    .chat-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: #dbeafe; color: #1e3a8a; font-size: 16px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .chat-row.right .chat-avatar { background: #fef3c7; color: #92400e; }
+    .chat-name { font-size: 11px; font-weight: 800; color: #64748b; margin-bottom: 3px; }
+    .chat-row.right .chat-name { text-align: right; }
+    .chat-bubble {
+      background: #ffffff; border: 2px solid #cbd5e1; color: #0f172a;
+      padding: 9px 14px; border-radius: 16px 16px 16px 4px;
+      font-size: 14.5px; font-weight: 800; line-height: 1.4;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    .chat-row.right .chat-bubble {
+      background: #eff6ff; border-color: #93c5fd; color: #1e3a8a;
+      border-radius: 16px 16px 4px 16px;
+    }
 
+    /* 구몬식 세로셈 연산 카드 */
+    .calc-card {
+      display: inline-flex; flex-direction: column; align-items: flex-end;
+      background: #ffffff; border: 2px solid #cbd5e1; border-radius: 16px;
+      padding: 16px 26px; font-family: "Courier New", monospace;
+      font-size: 32px; font-weight: 900; color: #0f172a; letter-spacing: 3px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+    .calc-row { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 110px; }
+    .calc-op { color: #2563eb; font-size: 28px; }
+    .calc-line { width: 100%; height: 3px; background: #1e293b; margin: 8px 0 6px 0; border-radius: 2px; }
+    .calc-ans { color: #94a3b8; font-size: 26px; }
     .tts-btn {
       background: #eff6ff; border: 1.5px solid #93c5fd; color: #1d4ed8;
       padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 800;
