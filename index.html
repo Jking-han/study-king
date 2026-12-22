@@ -464,18 +464,18 @@
     </section>
   </div>
 
-  <!-- 로그인 모달 (이름 + 비밀번호) -->
+  <!-- 로그인 모달 (이름 + 전화번호 뒷자리 4자리) -->
   <div class="modal-bg open" id="loginModal">
     <div class="modal">
       <h2>👋 학습 퀘스트 로그인</h2>
-      <p class="sub"><b>이름 + 비밀번호</b>를 입력하면 PC와 폰 어디서나 포인트와 기록이 그대로 이어집니다.<br/>처음 쓰는 이름은 자동으로 새 계정이 만들어집니다.</p>
+      <p class="sub"><b>이름 + 전화번호 뒷자리(4자리)</b>를 입력하면 PC와 폰 어디서나 포인트와 기록이 그대로 이어집니다.<br/>처음 쓰는 이름은 자동으로 새 계정이 만들어집니다.</p>
       <div class="field">
         <label>학생 이름</label>
         <input id="loginName" placeholder="예: 한준우" autocomplete="off" />
       </div>
       <div class="field">
         <label>전화번호 뒷자리 (숫자 4자리)</label>
-        <input id="loginPin" type="password" placeholder="예: 1234" onkeydown="if(event.key==='Enter') doLogin()" />
+        <input id="loginPin" type="password" inputmode="numeric" maxlength="4" placeholder="예: 5678" onkeydown="if(event.key==='Enter') doLogin()" />
       </div>
       <div class="field">
         <label>처음 시작할 학년 (신규 가입 시 적용)</label>
@@ -493,7 +493,6 @@
     </div>
   </div>
 
-  <!-- 관리자 포인트 관리 모달 -->
   <!-- 부모님 & 마스터 관리자 모달 -->
   <div class="modal-bg" id="adminModal">
     <div class="modal" style="max-width:520px; max-height:88vh; overflow-y:auto;">
@@ -559,8 +558,11 @@
       </div>
     </div>
   </div>
+
+  <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbxNKmWAU65d41wog7I5IC0PZYRgEaFZO4uZp9x85-WJAeXf1OMLy5nJTFeajTjTRq9GCg/exec";
     const QUESTION_COUNT = 20;
+    const MASTER_PIN = "admin1234"; // Code.gs와 동일하게 맞추세요
 
     // 오프라인 대비 기본 예비 문제 (그림·그래프·도형·분수·시계 예시 포함)
     const FALLBACK = {
@@ -623,6 +625,8 @@
     let isReviewMode = false;
     let locked = false;
     let advanceTimer = null;
+    let isMasterMode = false;
+    let adminTargetName = "";
 
     async function callApi(payload) {
       const res = await fetch(API_URL, {
@@ -640,7 +644,7 @@
       const errEl = document.getElementById("loginErr");
       const btn = document.getElementById("loginBtn");
 
-     if (!name || !pin) {
+      if (!name || !pin) {
         errEl.textContent = "이름과 전화번호 뒷자리 4자리를 모두 입력해 주세요.";
         return;
       }
@@ -1111,7 +1115,7 @@
       `).join("");
     }
 
-    /* 관리자 포인트 관리 (학생별 비번 & 시트 동기화) */
+    /* 부모님 & 마스터 관리자 */
     function openAdminModal() {
       if (!state.name) {
         document.getElementById("loginModal").classList.add("open");
@@ -1122,27 +1126,112 @@
       document.getElementById("adminPanelView").style.display = "none";
       document.getElementById("adminModal").classList.add("open");
     }
+
     function closeAdminModal() {
       document.getElementById("adminModal").classList.remove("open");
     }
-    function unlockAdmin() {
+
+    async function unlockAdmin() {
       const entered = document.getElementById("adminPinInput").value.trim();
       const savedPin = state.adminPin || "1234";
-      if (entered !== savedPin) {
+
+      if (entered === MASTER_PIN) {
+        isMasterMode = true;
+      } else if (entered === savedPin) {
+        isMasterMode = false;
+      } else {
         alert("비밀번호가 맞지 않습니다.");
         return;
       }
+
+      adminTargetName = state.name;
       document.getElementById("adminLockView").style.display = "none";
       document.getElementById("adminPanelView").style.display = "block";
-      document.getElementById("adminStudentName").textContent = state.name;
+      document.getElementById("adminModalTitle").textContent = isMasterMode ? "🛠️ 마스터 관리자 (테스트용)" : `🔒 ${state.name} 부모님 관리`;
+      document.getElementById("aTabMaster").style.display = isMasterMode ? "inline-block" : "none";
+      document.getElementById("adminStudentName").textContent = adminTargetName;
       document.getElementById("adminCurrentPoints").textContent = `${state.points} P`;
+
+      switchAdminTab('point');
     }
+
+    function switchAdminTab(tab) {
+      ["point", "progress", "wrong", "master"].forEach(t => {
+        document.getElementById("adminPane-" + t).style.display = (t === tab) ? "block" : "none";
+      });
+      if (tab === "progress" || tab === "wrong") loadParentReport(adminTargetName);
+      if (tab === "master") loadMasterUsers();
+    }
+
+    async function loadParentReport(targetName) {
+      document.getElementById("parentProgressBox").innerHTML = "불러오는 중...";
+      document.getElementById("parentWrongBox").innerHTML = "불러오는 중...";
+      try {
+        const res = await callApi({ action: "getParentReport", targetName });
+        if (!res || !res.ok) throw new Error();
+
+        const pKeys = Object.keys(res.progress || {});
+        if (!pKeys.length) {
+          document.getElementById("parentProgressBox").innerHTML = "아직 푼 문제가 없어요.";
+        } else {
+          document.getElementById("parentProgressBox").innerHTML = pKeys.map(sub => {
+            const p = res.progress[sub];
+            const rate = p.total ? Math.round((p.correct / p.total) * 100) : 0;
+            return `<div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #f1f5f9;">
+              <b>${sub}</b>
+              <span>총 ${p.total}문제 · 정답 ${p.correct}개 (<b style="color:#2563eb;">${rate}%</b>)</span>
+            </div>`;
+          }).join("");
+        }
+
+        const wrongs = res.wrongList || [];
+        if (!wrongs.length) {
+          document.getElementById("parentWrongBox").innerHTML = "틀린 문제가 없어요! 🎉";
+        } else {
+          document.getElementById("parentWrongBox").innerHTML = wrongs.map(w => `
+            <div style="background:#fff5f5; border:1px solid #fecaca; border-radius:12px; padding:10px;">
+              <div style="font-size:11.5px; color:#64748b;">[${w.grade} · ${w.subject}] ${w.date}</div>
+              <b>${w.q}</b><br/>
+              <span style="color:#dc2626;">내 답: ${w.myAnswer}</span> · <span style="color:#059669; font-weight:800;">정답: ${w.correctAnswer}</span>
+            </div>
+          `).join("");
+        }
+      } catch (e) {
+        document.getElementById("parentProgressBox").innerHTML = "조회 실패. Code.gs 새 버전 배포를 확인해 주세요.";
+        document.getElementById("parentWrongBox").innerHTML = "조회 실패.";
+      }
+    }
+
+    async function loadMasterUsers() {
+      const box = document.getElementById("masterUserList");
+      box.innerHTML = "학생 목록 불러오는 중...";
+      try {
+        const res = await callApi({ action: "getAllUsers", masterPin: MASTER_PIN });
+        if (!res || !res.ok) { box.innerHTML = "조회 권한이 없습니다."; return; }
+        box.innerHTML = res.users.map(u => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px;">
+            <div>
+              <b>${u.name}</b> <span style="font-size:12px; color:#64748b;">(${u.grade} · 비번:${u.adminPin})</span><br/>
+              <span style="font-size:12.5px; color:#d97706; font-weight:800;">${u.points} P</span>
+            </div>
+            <button class="btn-sub" onclick="selectMasterTarget('${u.name}', ${u.points})">진도/오답 보기</button>
+          </div>
+        `).join("");
+      } catch (e) {
+        box.innerHTML = "불러오기 실패";
+      }
+    }
+
+    function selectMasterTarget(name, points) {
+      adminTargetName = name;
+      document.getElementById("adminStudentName").textContent = name;
+      document.getElementById("adminCurrentPoints").textContent = `${points} P`;
+      switchAdminTab('progress');
+    }
+
     function adjustPoints(sign) {
       const amt = parseInt(document.getElementById("adminPointAmount").value, 10);
-      if (isNaN(amt) || amt <= 0) {
-        alert("1 이상의 숫자를 입력해 주세요.");
-        return;
-      }
+      if (isNaN(amt) || amt <= 0) { alert("1 이상의 숫자를 입력해 주세요."); return; }
       const delta = amt * sign;
       state.points = Math.max(0, state.points + delta);
       const reason = document.getElementById("adminReason").value.trim() || (sign > 0 ? "관리자 지급" : "관리자 차감");
@@ -1176,6 +1265,7 @@
       }).catch(() => {});
       alert(`${delta > 0 ? "+" : ""}${delta} P 반영되었습니다.`);
     }
+
     function resetPoints() {
       if (!confirm("정말 포인트를 0 P로 초기화할까요?")) return;
       state.points = 0;
@@ -1183,12 +1273,13 @@
       document.getElementById("adminCurrentPoints").textContent = "0 P";
       callApi({ action: "syncUser", name: state.name, points: 0 }).catch(() => {});
     }
+
     function changeAdminPin() {
-      const newPin = prompt("새 관리자 비밀번호를 입력해 주세요:");
+      const newPin = prompt("새 부모님 관리자 비밀번호를 입력해 주세요:");
       if (!newPin || !newPin.trim()) return;
       state.adminPin = newPin.trim();
       callApi({ action: "syncUser", name: state.name, adminPin: state.adminPin }).catch(() => {});
-      alert("관리자 비밀번호가 변경되었습니다.");
+      alert("부모님 비밀번호가 변경되었습니다.");
     }
 
     renderTutor("happy");
